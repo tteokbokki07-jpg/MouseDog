@@ -127,19 +127,19 @@ public class RightInteraction : MonoBehaviour
 
         if (charge <= 0.33f)
         {
-            jumpForce = 6.75f;
+            jumpForce = 6.95f;
         }
         else if (charge <= 0.66f)
         {
-            jumpForce = 9f;
+            jumpForce = 9.2f;
         }
         else if (charge <= 0.99f)
         {
-            jumpForce = 10.5f;
+            jumpForce = 10.7f;
         }
         else if (charge <= 1f)
         {
-            jumpForce = 12.5f;
+            jumpForce = 12.75f;
         }
 
         Debug.Log($"점프 충전량: {charge:F2} / 점프 힘: {jumpForce}");
