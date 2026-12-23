@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
@@ -8,10 +7,14 @@ public class RightInteraction : MonoBehaviour
     [Header("Jump Charge UI")]
     public Image JumpChargebackImage;
     public Image JumpChargeImage;
+    public Image JumpChargeOverImage;
 
     [Header("Player Settings")]
     public Rigidbody2D playerRb;
     public MouseInteraction mouseInteraction;
+
+    public float JumpCooldown = 0.1f;
+    private float jumpCooldownTimer = 0f;
 
     private float jumpForce = 5f;
     private bool isCharging = false;
@@ -25,6 +28,9 @@ public class RightInteraction : MonoBehaviour
         if (JumpChargeImage != null)
             JumpChargeImage.fillAmount = 0f;
 
+        if (JumpChargeOverImage != null)
+            JumpChargeOverImage.fillAmount = 0f;
+
         // 충전 UI 숨기기
         if (JumpChargebackImage != null)
             JumpChargebackImage.gameObject.SetActive(false);
@@ -32,6 +38,11 @@ public class RightInteraction : MonoBehaviour
 
     private void Update()
     {
+        jumpCooldownTimer = Mathf.Max(
+            0f,
+            jumpCooldownTimer - Time.deltaTime
+        );
+
         // 점프 및 낙하 애니메이션 갱신
         UpdateJumpAnimation();
 
@@ -83,6 +94,13 @@ public class RightInteraction : MonoBehaviour
                     {
                         fullChargeTimer += Time.deltaTime;
 
+                        if (JumpChargeOverImage != null)
+                        {
+                            JumpChargeOverImage.fillAmount = Mathf.Clamp01(
+                                fullChargeTimer / 1.5f
+                            );
+                        }
+
                         if (fullChargeTimer >= 1.5f)
                             isOvercharged = true;
                     }
@@ -93,6 +111,14 @@ public class RightInteraction : MonoBehaviour
                         0f,
                         JumpChargeImage.fillAmount - Time.deltaTime / 2f
                     );
+
+                    if (JumpChargeOverImage != null)
+                    {
+                        JumpChargeOverImage.fillAmount = Mathf.Max(
+                            0f,
+                            JumpChargeOverImage.fillAmount - Time.deltaTime / 2f
+                        );
+                    }
                 }
             }
         }
@@ -148,15 +174,17 @@ public class RightInteraction : MonoBehaviour
     
     private void Jump() // 플레이어 점프
     {
-        if (playerRb == null)
+        if (playerRb == null || jumpCooldownTimer > 0f)
             return;
 
         playerRb.AddForce(
             Vector2.up * (jumpForce + (mouseInteraction.moveSpeed / 30f)),
             ForceMode2D.Impulse
         );
+
+        jumpCooldownTimer = JumpCooldown;
     }
-    private void StartCharging()
+    private void StartCharging() // 점프 차징 시작
     {
         isCharging = true;
         isWaitingForGround = false;
@@ -166,6 +194,8 @@ public class RightInteraction : MonoBehaviour
 
         if (JumpChargeImage != null)
             JumpChargeImage.fillAmount = 0f;
+        if (JumpChargeOverImage != null)
+            JumpChargeOverImage.fillAmount = 0f;
 
         if (JumpChargebackImage != null)
             JumpChargebackImage.gameObject.SetActive(true);
