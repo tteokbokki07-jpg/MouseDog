@@ -12,6 +12,7 @@ public class RightInteraction : MonoBehaviour
     [Header("Player Settings")]
     public Rigidbody2D playerRb;
     public MouseInteraction mouseInteraction;
+    [SerializeField] private UImanager uiManager;
 
     public float JumpCooldown = 0.1f;
     private float jumpCooldownTimer = 0f;
@@ -21,6 +22,12 @@ public class RightInteraction : MonoBehaviour
     private float fullChargeTimer = 0f;
     private bool isOvercharged = false;
     private bool isWaitingForGround = false;
+
+    private void Awake()
+    {
+        if (uiManager == null)
+            uiManager = FindObjectOfType<UImanager>();
+    }
 
     private void Start()
     {
@@ -46,7 +53,11 @@ public class RightInteraction : MonoBehaviour
         // 점프 및 낙하 애니메이션 갱신
         UpdateJumpAnimation();
 
-        // 이하 기존 코드 그대로 유지
+        if (uiManager != null && !uiManager.canJump)
+        {
+            CancelJumpCharge();
+            return;
+        }
 
         if (Mouse.current == null || mouseInteraction == null)
             return;
@@ -184,6 +195,21 @@ public class RightInteraction : MonoBehaviour
 
         jumpCooldownTimer = JumpCooldown;
     }
+    private void CancelJumpCharge()
+    {
+        isCharging = false;
+        isWaitingForGround = false;
+        fullChargeTimer = 0f;
+        isOvercharged = false;
+
+        if (JumpChargebackImage != null)
+            JumpChargebackImage.gameObject.SetActive(false);
+        if (JumpChargeImage != null)
+            JumpChargeImage.fillAmount = 0f;
+        if (JumpChargeOverImage != null)
+            JumpChargeOverImage.fillAmount = 0f;
+    }
+
     private void StartCharging() // 점프 차징 시작
     {
         isCharging = true;

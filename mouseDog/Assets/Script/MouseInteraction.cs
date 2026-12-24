@@ -20,8 +20,10 @@ public class MouseInteraction : MonoBehaviour
     public Transform visual;
     public Animator animator;
     public Rigidbody2D playerRb;
+    [SerializeField] private UImanager uiManager;
     private float moveDirection = 0f; // 이동 방향 저장
     private ContactFilter2D movementFilter; // 충돌 감지용
+    public bool CanMove => uiManager == null || uiManager.canMove;
     private RaycastHit2D[] castResults = new RaycastHit2D[8];
     public float MoveDirection => moveDirection;
     public float CurrentMoveSpeed => moveSpeed;
@@ -57,6 +59,9 @@ public class MouseInteraction : MonoBehaviour
         {
             playerRb = player.GetComponent<Rigidbody2D>();
         }
+
+        if (uiManager == null)
+            uiManager = FindObjectOfType<UImanager>();
 
         movementFilter = new ContactFilter2D();
         movementFilter.useTriggers = false;
@@ -130,6 +135,16 @@ public class MouseInteraction : MonoBehaviour
             groundCheckRadius,
             groundLayer
         );
+
+        if (!CanMove)
+        {
+            playerRb.linearVelocity = new Vector2(0f, playerRb.linearVelocity.y);
+
+            if (animator != null)
+                animator.SetBool("Move", false);
+
+            return;
+        }
 
         // 이동하지 않는 경우
         if (moveDirection == 0f)
@@ -297,11 +312,11 @@ public class MouseInteraction : MonoBehaviour
         {
             string zoneName = clickStartZone.zoneName;
 
-            if (zoneName == "MoveLeft")
+            if (zoneName == "MoveLeft" && CanMove)
             {
                 moveDirection = -1f;
             }
-            else if (zoneName == "MoveRight")
+            else if (zoneName == "MoveRight" && CanMove)
             {
                 moveDirection = 1f;
             }

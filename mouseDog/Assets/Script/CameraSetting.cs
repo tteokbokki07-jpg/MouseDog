@@ -48,8 +48,8 @@ public class CameraSetting : MonoBehaviour
     {
         float direction = mouseInteraction.MoveDirection;
 
-        // 정지 상태
-        if (direction == 0f)
+        // 정지 상태 또는 이동이 잠긴 경우
+        if (!mouseInteraction.CanMove || direction == 0f)
         {
             ApplyCamera(normalOffset);
             return;

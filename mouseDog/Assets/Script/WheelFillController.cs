@@ -6,6 +6,7 @@ public class WheelFillController : MonoBehaviour
 {
     [Header("Movement Speed Settings")]
     [SerializeField] private MouseInteraction mouseInteraction;
+    [SerializeField] private UImanager uiManager;
     [SerializeField] private float minSpeed = 2f;
     [SerializeField] private float maxSpeed = 20f;
     
@@ -20,6 +21,12 @@ public class WheelFillController : MonoBehaviour
     [Header("Color Settings")]
     [SerializeField] private Color[] fillColors = new Color[6];
 
+
+    private void Awake()
+    {
+        if (uiManager == null)
+            uiManager = FindObjectOfType<UImanager>();
+    }
 
     private void Start()
     {
@@ -39,7 +46,8 @@ public class WheelFillController : MonoBehaviour
             );
         }
 
-        if (mouseInteraction == null || !mouseInteraction.IsGround)
+        if ((uiManager != null && !uiManager.canScroll) ||
+            mouseInteraction == null || !mouseInteraction.IsGround)
             return;
 
         float scroll = Mouse.current.scroll.ReadValue().y;
