@@ -1,9 +1,8 @@
-
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public class MouseInteraction : MonoBehaviour
 {
@@ -20,76 +19,64 @@ public class MouseInteraction : MonoBehaviour
     public Transform visual;
     public Animator animator;
     public Rigidbody2D playerRb;
-    [SerializeField] private UImanager uiManager;
-    private float moveDirection = 0f; // 이동 방향 저장
-    private ContactFilter2D movementFilter; // 충돌 감지용
-    public bool CanMove => uiManager == null || uiManager.canMove;
-    private RaycastHit2D[] castResults = new RaycastHit2D[8];
-    public float MoveDirection => moveDirection;
-    public float CurrentMoveSpeed => moveSpeed;
-    
     public float moveSpeed = 5f;
     public Transform groundCheck;
     public float groundCheckRadius = 0.15f;
     public bool isGround;
     public LayerMask groundLayer;
-    public bool IsGround => isGround;
+    [SerializeField] private UImanager uiManager;
 
+    private float moveDirection;
+    private ContactFilter2D movementFilter;
+    private readonly RaycastHit2D[] castResults = new RaycastHit2D[8];
+    private Camera mainCamera;
+    private Sprite currentSprite;
+
+    public bool CanMove => uiManager == null || uiManager.canMove;
+    public bool IsGround => isGround;
+    public float MoveDirection => moveDirection;
+    public float CurrentMoveSpeed => moveSpeed;
 
     [Header("Cursor Settings")]
     public Canvas canvas;
     public Image cursorImage;
     public Sprite defaultCursor;
-    public bool isCilck = false; // 마우스 좌클릭 상태
-    private RectangleZone clickStartZone; //클릭 시작한 구역
-    private RectangleZone currentZone; //현재 마우스가 위치한 구역
-    public Slider cursorSizeSlider; // 커서 크기 조절 슬라이더
-    public Vector2 baseCursorSize = new Vector2(80f, 80f); // 기본 커서 크기
-    private float cursorScale = 1f; // 커서 크기 배율
-
-    [Header("Zone Settings")]
+    public bool isCilck;
+    public Slider cursorSizeSlider;
+    public Vector2 baseCursorSize = new Vector2(80f, 80f);
     public List<ZoneCursor> zoneCursors = new List<ZoneCursor>();
 
-    private Camera mainCamera;
-    private Sprite currentSprite;
+    private RectangleZone clickStartZone;
+    private RectangleZone currentZone;
+    private float cursorScale = 1f;
 
     private void Awake()
     {
-        if (playerRb == null)
-        {
+        if (playerRb == null && player != null)
             playerRb = player.GetComponent<Rigidbody2D>();
-        }
 
         if (uiManager == null)
             uiManager = FindObjectOfType<UImanager>();
 
-        movementFilter = new ContactFilter2D();
-        movementFilter.useTriggers = false;
-
+        movementFilter = new ContactFilter2D
+        {
+            useTriggers = false
+        };
         mainCamera = Camera.main;
 
         if (cursorImage != null)
-        {
-            currentSprite = null;
             SetCursorSprite(defaultCursor);
-        }
-        // 저장된 커서 크기 불러오기
-        float savedScale = PlayerPrefs.GetFloat("CursorScale", 1f);
 
-        // 슬라이더 초기 설정
+        float savedScale = PlayerPrefs.GetFloat("CursorScale", 1f);
         if (cursorSizeSlider != null)
         {
             cursorSizeSlider.minValue = 0.5f;
             cursorSizeSlider.maxValue = 2f;
-
             cursorSizeSlider.SetValueWithoutNotify(savedScale);
-
-            // 슬라이더 변경 이벤트 연결
             cursorSizeSlider.onValueChanged.AddListener(SetCursorScale);
         }
 
         SetCursorScale(savedScale);
-
         Cursor.visible = false;
     }
 
@@ -103,34 +90,21 @@ public class MouseInteraction : MonoBehaviour
         UpdatePlayerDirection(mousePosition);
         UpdateCursorPosition(mousePosition);
 
-        // 현재 마우스가 위치한 구역 확인
         UpdateCursorSprite(mousePosition);
-
-        // 클릭 시작 및 해제, 구역 이탈 확인
         UpdateClickState();
-
-        // 커서 이미지 갱신
         UpdateCursorSprite(mousePosition);
-
-        // 캐릭터 행동 처리
         CursorFunction();
 
-        if (moveSpeed >= 12)
-        {
-            animator.SetBool("Fast", true);
-        }
-        else
-        {
-            animator.SetBool("Fast", false);
-        }
+        if (animator != null)
+            animator.SetBool("Fast", moveSpeed >= 12f);
     }
-    private void FixedUpdate() //플레이어 이동 처리
+
+    private void FixedUpdate()
     {
         if (playerRb == null)
             return;
 
-        // 바닥 접촉 여부 확인
-        isGround = Physics2D.OverlapCircle(
+        isGround = groundCheck != null && Physics2D.OverlapCircle(
             groundCheck.position,
             groundCheckRadius,
             groundLayer
@@ -186,26 +160,15 @@ public class MouseInteraction : MonoBehaviour
         }
 
         // 충돌 여부에 따른 이동
-        if (isBlocked)
-        {
-            playerRb.linearVelocity = new Vector2(
-                0f,
-                playerRb.linearVelocity.y
-            );
-        }
-        else
-        {
-            playerRb.linearVelocity = new Vector2(
-                moveDirection * moveSpeed,
-                playerRb.linearVelocity.y
-            );
-        }
+        float horizontalSpeed = isBlocked ? 0f : moveDirection * moveSpeed;
+        playerRb.linearVelocity = new Vector2(
+            horizontalSpeed,
+            playerRb.linearVelocity.y
+        );
 
         // 실제 이동 여부에 따른 애니메이션
         if (animator != null)
-        {
-            animator.SetBool("Move", !isBlocked);
-        }
+            animator.SetBool("Move", !isBlocked && moveSpeed > 0.5f);
     }
 
     public void SetMoveSpeed(float speed)

@@ -12,19 +12,28 @@ public class RightInteraction : MonoBehaviour
     [Header("Player Settings")]
     public Rigidbody2D playerRb;
     public MouseInteraction mouseInteraction;
+    [SerializeField] private SpeedAndStemina speedAndStemina;
     [SerializeField] private UImanager uiManager;
 
     public float JumpCooldown = 0.1f;
+    public float CoyoteTime = 0.1f;
     private float jumpCooldownTimer = 0f;
+    private float coyoteTimer = 0f;
+    private bool hasJumpedSinceLanding = false;
 
     private float jumpForce = 5f;
     private bool isCharging = false;
     private float fullChargeTimer = 0f;
     private bool isOvercharged = false;
     private bool isWaitingForGround = false;
+    public float JumpChargeAmount =>
+        JumpChargeImage != null ? JumpChargeImage.fillAmount : 0f;
 
     private void Awake()
     {
+        if (speedAndStemina == null)
+            speedAndStemina = FindObjectOfType<SpeedAndStemina>();
+
         if (uiManager == null)
             uiManager = FindObjectOfType<UImanager>();
     }
@@ -50,6 +59,18 @@ public class RightInteraction : MonoBehaviour
             jumpCooldownTimer - Time.deltaTime
         );
 
+        if (mouseInteraction != null && mouseInteraction.IsGround)
+        {
+            coyoteTimer = CoyoteTime;
+
+            if (playerRb != null && playerRb.linearVelocity.y <= 0f)
+                hasJumpedSinceLanding = false;
+        }
+        else
+        {
+            coyoteTimer = Mathf.Max(0f, coyoteTimer - Time.deltaTime);
+        }
+
         // 점프 및 낙하 애니메이션 갱신
         UpdateJumpAnimation();
 
@@ -65,11 +86,12 @@ public class RightInteraction : MonoBehaviour
         // 우클릭을 누른 순간
         if (Mouse.current.rightButton.wasPressedThisFrame)
         {
-            if (mouseInteraction.IsGround)
+            if (!hasJumpedSinceLanding &&
+                (mouseInteraction.IsGround || coyoteTimer > 0f))
             {
                 StartCharging();
             }
-            else
+            else if (!mouseInteraction.IsGround)
             {
                 // 공중이라면 착지할 때까지 대기
                 isWaitingForGround = true;
@@ -77,8 +99,8 @@ public class RightInteraction : MonoBehaviour
         }
 
         // 공중에서 우클릭을 누른 채 착지했을 때
-        if (isWaitingForGround && mouseInteraction.IsGround
-            && Mouse.current.rightButton.isPressed)
+        if (isWaitingForGround && !hasJumpedSinceLanding
+            && mouseInteraction.IsGround && Mouse.current.rightButton.isPressed)
         {
             isWaitingForGround = false;
             StartCharging();
@@ -185,7 +207,7 @@ public class RightInteraction : MonoBehaviour
     
     private void Jump() // 플레이어 점프
     {
-        if (playerRb == null || jumpCooldownTimer > 0f)
+        if (playerRb == null || jumpCooldownTimer > 0f || hasJumpedSinceLanding)
             return;
 
         playerRb.AddForce(
@@ -193,6 +215,10 @@ public class RightInteraction : MonoBehaviour
             ForceMode2D.Impulse
         );
 
+        if (speedAndStemina != null)
+            speedAndStemina.JumpingStemina();
+
+        hasJumpedSinceLanding = true;
         jumpCooldownTimer = JumpCooldown;
     }
     private void CancelJumpCharge()
